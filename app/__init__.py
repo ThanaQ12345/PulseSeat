@@ -1,0 +1,1 @@
+"""PulseSeat application package."""

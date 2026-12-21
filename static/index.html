@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <title>PulseSeat — Live Theatre Booking</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090d18;
+      --panel: #111827;
+      --panel-2: #151e30;
+      --line: #27344a;
+      --muted: #8d9bb2;
+      --text: #edf3ff;
+      --mint: #55e0b5;
+      --gold: #f3bb62;
+      --red: #fb7185;
+      --blue: #79a8ff;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 10% -15%, rgba(77, 99, 185, .2), transparent 38rem),
+        radial-gradient(ellipse at 100% 20%, rgba(38, 144, 126, .11), transparent 32rem),
+        var(--bg);
+      font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, select { font: inherit; }
+    button { color: inherit; }
+    .shell { width: min(1440px, 100% - 44px); margin: 0 auto; padding: 26px 0 42px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 28px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px;
+      color: #081410; background: linear-gradient(145deg, #72f2c5, #39c79e);
+      font-size: 19px; font-weight: 900; box-shadow: 0 8px 26px #45d6ac33;
+    }
+    .brand-name { font-size: 18px; font-weight: 800; letter-spacing: -.04em; }
+    .brand-caption { color: var(--muted); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+    .live-pill, .socket-state {
+      display: inline-flex; align-items: center; gap: 8px; color: #b9c9dc; font-size: 12px;
+    }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px #55e0b5a0; }
+    .live-dot.offline { background: var(--red); box-shadow: none; }
+    .intro { margin-bottom: 22px; }
+    .eyebrow { color: var(--mint); font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+    h1 { margin: 5px 0 4px; font-size: clamp(25px, 3vw, 36px); letter-spacing: -.05em; line-height: 1.15; }
+    .intro p { margin: 0; color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 20px 0 18px; }
+    .control { display: grid; gap: 6px; min-width: 185px; }
+    .control label, .small-label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    select {
+      width: 100%; min-height: 42px; padding: 0 36px 0 12px; border: 1px solid var(--line); border-radius: 10px;
+      color: var(--text); background: #101827; outline: none;
+    }
+    select:focus { border-color: #6de6bd; box-shadow: 0 0 0 3px #55e0b51c; }
+    .toolbar-spacer { flex: 1; }
+    .socket-state { min-height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #101827; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 18px; }
+    .card { border: 1px solid #243148; border-radius: 17px; background: linear-gradient(145deg, #121b2a, #0f1725); box-shadow: 0 18px 55px #00000020; }
+    .map-card { padding: clamp(16px, 2.4vw, 28px); overflow: hidden; }
+    .card-heading { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+    .card-heading h2 { margin: 0; font-size: 16px; letter-spacing: -.02em; }
+    .card-heading p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .occupancy { color: var(--mint); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 19px 0 13px; color: #a7b3c5; font-size: 11px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-swatch { width: 10px; height: 10px; border-radius: 3px; border: 1px solid transparent; }
+    .legend-swatch.available { background: #1d5b4b; border-color: #55e0b5; }
+    .legend-swatch.held { background: #624a28; border-color: #f3bb62; }
+    .legend-swatch.booked { background: #343e4e; border-color: #75839a; }
+    .tier-chip { width: 7px; height: 7px; border-radius: 50%; }
+    .tier-chip.vip { background: #c492ff; }
+    .tier-chip.recliner { background: #78a7ff; }
+    .tier-chip.standard { background: #8a9ab1; }
+    .screen-wrap { margin: 15px auto 23px; width: min(76%, 610px); text-align: center; }
+    .screen {
+      height: 15px; border-top: 2px solid #9db8ec; border-radius: 50% 50% 0 0;
+      filter: drop-shadow(0 -5px 12px #7caaff66);
+    }
+    .screen-label { color: #8293ac; font-size: 9px; font-weight: 700; letter-spacing: .28em; }
+    .seat-grid {
+      display: grid; grid-template-columns: 24px repeat(15, minmax(19px, 1fr)); gap: clamp(4px, .7vw, 9px);
+      width: min(100%, 790px); margin: 0 auto; align-items: center;
+    }
+    .row-label { color: #75839a; text-align: center; font-size: 10px; font-weight: 700; }
+    .seat {
+      position: relative; display: grid; place-items: center; min-width: 0; aspect-ratio: 1 / .92; padding: 0;
+      border: 1px solid #496078; border-radius: 5px 5px 3px 3px; cursor: pointer; font-size: clamp(7px, .72vw, 9px);
+      transition: transform .12s, border-color .12s, background .12s, box-shadow .12s;
+    }
+    .seat:hover:not(:disabled) { transform: translateY(-2px); border-color: white; }
+    .seat.available { color: #c8d6ea; background: #182437; }
+    .seat.available.vip { border-color: #9570bd; }
+    .seat.available.recliner { border-color: #587ebd; }
+    .seat.available.standard { border-color: #475b70; }
+    .seat.held { color: #21180a; border-color: #f3bb62; background: #f3bb62; cursor: not-allowed; }
+    .seat.held.mine { color: #151008; box-shadow: 0 0 0 2px #f7d99c44, 0 0 14px #f3bb6250; cursor: pointer; }
+    .seat.booked { color: #8995a8; border-color: #39475b; background: #222d3e; cursor: not-allowed; }
+    .seat.selected { color: #07140f; border-color: #7cf0c8; background: var(--mint); box-shadow: 0 0 0 2px #55e0b544; }
+    .seat-countdown { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); color: #ffd899; font-size: 8px; white-space: nowrap; }
+    .seat-grid-loading { grid-column: 1 / -1; padding: 42px 12px; color: var(--muted); text-align: center; }
+    .map-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 19px; padding-top: 14px; border-top: 1px solid #253149; color: var(--muted); font-size: 11px; }
+    .side { display: grid; gap: 16px; }
+    .summary, .simulator { padding: 20px; }
+    .summary h2, .simulator h2 { margin: 0; font-size: 15px; letter-spacing: -.02em; }
+    .summary-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .price { margin: 20px 0 1px; font-size: 28px; font-weight: 800; letter-spacing: -.05em; }
+    .price-note { color: var(--muted); font-size: 11px; }
+    .selected-list { min-height: 38px; margin: 14px 0; color: #afbdd0; font-size: 12px; }
+    .primary, .pay-button {
+      display: flex; width: 100%; justify-content: center; align-items: center; gap: 8px; min-height: 42px; padding: 9px 12px;
+      border: 0; border-radius: 10px; cursor: pointer; font-weight: 750; transition: filter .12s, transform .12s, opacity .12s;
+    }
+    .primary { color: #06140f; background: linear-gradient(105deg, #74edc4, #42d4a9); box-shadow: 0 8px 22px #55e0b51d; }
+    .primary:hover:not(:disabled), .pay-button:hover:not(:disabled) { filter: brightness(1.09); transform: translateY(-1px); }
+    button:disabled { opacity: .43; cursor: not-allowed; }
+    .hold-clock { display: flex; justify-content: space-between; align-items: center; margin-top: 13px; color: var(--muted); font-size: 11px; }
+    .clock { color: var(--gold); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 800; }
+    .simulator { padding-bottom: 16px; }
+    .sim-description { margin: 5px 0 14px; color: var(--muted); font-size: 11px; }
+    .pay-grid { display: grid; gap: 8px; }
+    .pay-button { justify-content: flex-start; min-height: 41px; border: 1px solid var(--line); background: #141f30; font-size: 12px; text-align: left; }
+    .pay-button .button-icon { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 7px; background: #203047; }
+    .pay-button.success .button-icon { color: var(--mint); background: #1a3b37; }
+    .pay-button.failure .button-icon { color: var(--red); background: #3b2634; }
+    .pay-button.duplicate .button-icon { color: var(--blue); background: #24334e; }
+    .pay-button.late .button-icon { color: var(--gold); background: #413622; }
+    .booking-state { margin: 14px 0 0; padding: 10px 11px; border: 1px solid #29364b; border-radius: 9px; color: #bac7d9; background: #0c1421; font-size: 11px; }
+    .booking-state strong { color: var(--text); }
+    .logs { max-height: 150px; overflow: auto; margin: 11px 0 0; padding: 0; list-style: none; }
+    .logs li { display: grid; grid-template-columns: 48px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid #202b3d; color: #a8b5c8; font-size: 10px; }
+    .log-time { color: #71819a; font-variant-numeric: tabular-nums; }
+    .toast { position: fixed; right: 22px; bottom: 20px; z-index: 4; max-width: min(390px, calc(100vw - 44px)); padding: 12px 15px; border: 1px solid #33445d; border-radius: 10px; color: var(--text); background: #172338; box-shadow: 0 12px 36px #0008; opacity: 0; pointer-events: none; transform: translateY(8px); transition: .2s ease; }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+    .loading { color: var(--muted); }
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: minmax(0, 1fr) 300px; gap: 13px; }
+      .seat-grid { gap: 5px; }
+    }
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 24px, 620px); padding-top: 16px; }
+      .layout { grid-template-columns: 1fr; }
+      .side { grid-template-columns: 1fr; }
+      .seat-grid { grid-template-columns: 18px repeat(15, minmax(0, 1fr)); gap: 3px; }
+      .seat { border-radius: 4px 4px 2px 2px; font-size: clamp(6px, 1.5vw, 9px); }
+      .map-card { padding: 15px 9px; }
+      .toolbar-spacer { display: none; }
+      .control { flex: 1; min-width: 145px; }
+      .live-pill { font-size: 0; }
+      .map-foot { flex-direction: column; }
+    }
+    @media (max-width: 420px) {
+      .shell { width: calc(100% - 16px); }
+      .seat-grid { gap: 2px; grid-template-columns: 15px repeat(15, minmax(0, 1fr)); }
+      .seat-countdown { font-size: 7px; }
+      .screen-wrap { width: 86%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">P</div>
+        <div>
+          <div class="brand-name">PulseSeat</div>
+          <div class="brand-caption">Cinema booking engine</div>
+        </div>
+      </div>
+      <div class="live-pill"><span id="liveDot" class="live-dot offline"></span><span id="liveText">Connecting live feed</span></div>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow">Real-time seat map</div>
+      <h1>Your night at the movies, in sync.</h1>
+      <p>Pick seats, watch live holds, and run a complete mock payment flow.</p>
+    </section>
+
+    <section class="toolbar" aria-label="Booking controls">
+      <div class="control">
+        <label for="showSelect">Now showing</label>
+        <select id="showSelect"><option>Loading shows…</option></select>
+      </div>
+      <div class="control">
+        <label for="userSelect">Testing as</label>
+        <select id="userSelect">
+          <option value="user_1">user_1</option>
+          <option value="user_2">user_2</option>
+        </select>
+      </div>
+      <div class="toolbar-spacer"></div>
+      <div class="socket-state"><span id="socketDot" class="live-dot offline"></span><span id="socketText">Socket offline</span></div>
+    </section>
+
+    <div class="layout">
+      <section class="card map-card">
+        <div class="card-heading">
+          <div><h2 id="showTitle">Choose a show</h2><p>Screen 1 · 10 rows · 15 seats per row</p></div>
+          <div class="occupancy" id="occupancy">— occupied</div>
+        </div>
+        <div class="legend" aria-label="Seat legend">
+          <span class="legend-item"><i class="legend-swatch available"></i>Available</span>
+          <span class="legend-item"><i class="legend-swatch held"></i>Held</span>
+          <span class="legend-item"><i class="legend-swatch booked"></i>Booked</span>
+          <span class="legend-item"><i class="tier-chip vip"></i>VIP</span>
+          <span class="legend-item"><i class="tier-chip recliner"></i>Recliner</span>
+          <span class="legend-item"><i class="tier-chip standard"></i>Standard</span>
+        </div>
+        <div class="screen-wrap"><div class="screen"></div><div class="screen-label">S C R E E N</div></div>
+        <div id="seatGrid" class="seat-grid" aria-label="Cinema seat selection">
+          <div class="seat-grid-loading">Loading live seat map…</div>
+        </div>
+        <div class="map-foot">
+          <span>Click available seats to select · reserve to start a 5-minute hold</span>
+          <span id="selectionCount">0 seats selected</span>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="card summary">
+          <div class="summary-top"><h2>Your selection</h2><span class="small-label" id="selectionUser">user_1</span></div>
+          <div class="price" id="totalPrice">$0.00</div>
+          <div class="price-note" id="priceNote">Choose seats to see your total</div>
+          <div class="selected-list" id="selectedList">No seats selected</div>
+          <button class="primary" id="holdButton" disabled>⌑ &nbsp; Hold selected seats</button>
+          <div class="hold-clock"><span id="holdLabel">Hold expires in</span><span class="clock" id="holdClock">05:00</span></div>
+        </section>
+
+        <section class="card simulator">
+          <h2>Payment simulator</h2>
+          <p class="sim-description">Choose a gateway outcome for this hold.</p>
+          <div class="pay-grid">
+            <button class="pay-button success" data-scenario="success" disabled><span class="button-icon">✓</span>Pay Now (Success)</button>
+            <button class="pay-button failure" data-scenario="fail" disabled><span class="button-icon">×</span>Simulate Payment Failure</button>
+            <button class="pay-button duplicate" data-scenario="duplicate_webhook" disabled><span class="button-icon">↻</span>Simulate Duplicate Webhook</button>
+            <button class="pay-button late" data-scenario="late_after_expiry" disabled><span class="button-icon">◷</span>Simulate Late Payment (Auto-Refund)</button>
+          </div>
+          <div class="booking-state" id="bookingState"><strong>Booking:</strong> No active checkout</div>
+          <ul class="logs" id="webhookLogs" aria-live="polite">
+            <li><span class="log-time">—</span><span>Payment webhook events will appear here.</span></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const API = "/api/v1";
+      const $ = (selector) => document.querySelector(selector);
+      const showSelect = $("#showSelect");
+      const userSelect = $("#userSelect");
+      const seatGrid = $("#seatGrid");
+      const holdButton = $("#holdButton");
+      const payButtons = [...document.querySelectorAll("[data-scenario]")];
+      const holds = new Map();
+      const knownHolds = new Map();
+      const selected = new Set();
+      let showId = "";
+      let socket = null;
+      let reconnectTimer = null;
+      let refreshTimer = null;
+      let countdownTimer = null;
+      let toastTimer = null;
+      const processing = new Set();
+      let seats = [];
+
+      const money = (cents) => new Intl.NumberFormat("en-US", {
+        style: "currency", currency: "USD"
+      }).format((cents || 0) / 100);
+      const currentUser = () => userSelect.value;
+      const holdKey = () => `${showId}:${currentUser()}`;
+      const isProcessing = () => processing.has(holdKey());
+      const activeHold = () => holds.get(`${showId}:${currentUser()}`);
+      const setBookingState = (state, bookingId = "") => {
+        const node = $("#bookingState");
+        const label = document.createElement("strong");
+        label.textContent = "Booking:";
+        const status = document.createTextNode(` ${state}${bookingId ? ` · ${bookingId.slice(0, 8)}` : ""}`);
+        node.replaceChildren(label, status);
+      };
+      const formatTime = (seconds) => {
+        const safe = Math.max(0, Math.ceil(seconds));
+        return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
+      };
+      const log = (message) => {
+        const list = $("#webhookLogs");
+        if (list.querySelector(".log-time")?.textContent === "—") list.replaceChildren();
+        const item = document.createElement("li");
+        const time = document.createElement("span");
+        time.className = "log-time";
+        time.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        const text = document.createElement("span");
+        text.textContent = message;
+        item.append(time, text);
+        list.prepend(item);
+        while (list.children.length > 12) list.lastElementChild.remove();
+      };
+      const toast = (message) => {
+        const node = $("#toast");
+        node.textContent = message;
+        node.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => node.classList.remove("visible"), 2800);
+      };
+      const setSocketState = (online) => {
+        $("#socketDot").classList.toggle("offline", !online);
+        $("#liveDot").classList.toggle("offline", !online);
+        $("#socketText").textContent = online ? "Live updates connected" : "Socket reconnecting";
+        $("#liveText").textContent = online ? "LIVE · updates synced" : "Reconnecting live feed";
+      };
+      const get = async (path) => {
+        const response = await fetch(`${API}${path}`);
+        if (!response.ok) throw new Error((await response.json()).detail || `Request failed (${response.status})`);
+        return response.json();
+      };
+      const post = async (path, body, headers = {}) => {
+        const response = await fetch(`${API}${path}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...headers },
+          body: JSON.stringify(body)
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || `Request failed (${response.status})`);
+        return result;
+      };
+      const holdForSeat = (label) => {
+        for (const [key, hold] of knownHolds) {
+          if (key.startsWith(`${showId}:`) && hold.seat_labels.includes(label) && hold.expires_at > Date.now() / 1000) return hold;
+        }
+        return null;
+      };
+      const updateSummary = () => {
+        const hold = activeHold();
+        const selectedSeats = seats.filter((seat) => selected.has(seat.label));
+        const total = selectedSeats.reduce((sum, seat) => sum + seat.price_cents, 0);
+        $("#totalPrice").textContent = money(hold ? hold.total_price_cents : total);
+        $("#priceNote").textContent = hold
+          ? `${hold.seat_labels.length} seats · price locked for this hold`
+          : selectedSeats.some((seat) => seat.surge_applied)
+            ? "Includes 15% high-demand pricing"
+            : selectedSeats.length ? "Price shown per current seat tier" : "Choose seats to see your total";
+        $("#selectedList").textContent = hold
+          ? `Held: ${hold.seat_labels.join(", ")}`
+          : selectedSeats.length ? selectedSeats.map((seat) => seat.label).join(" · ") : "No seats selected";
+        $("#selectionCount").textContent = `${selectedSeats.length} seat${selectedSeats.length === 1 ? "" : "s"} selected`;
+        $("#selectionUser").textContent = currentUser();
+        holdButton.disabled = selectedSeats.length === 0 || Boolean(hold) || isProcessing();
+        payButtons.forEach((button) => { button.disabled = !hold || isProcessing(); });
+        if (hold) {
+          $("#holdLabel").textContent = "Your hold expires in";
+          $("#holdClock").textContent = formatTime(hold.expires_at - Date.now() / 1000);
+        } else {
+          $("#holdLabel").textContent = "Hold duration";
+          $("#holdClock").textContent = "05:00";
+        }
+      };
+      const renderSeats = () => {
+        seatGrid.replaceChildren();
+        seatGrid.append(document.createElement("span"));
+        for (let column = 1; column <= 15; column++) {
+          const number = document.createElement("span");
+          number.className = "row-label";
+          number.textContent = String(column);
+          seatGrid.append(number);
+        }
+        const ownHold = activeHold();
+        for (const seat of seats) {
+          if (seat.label.endsWith("01")) {
+            const row = document.createElement("span");
+            row.className = "row-label";
+            row.textContent = seat.label.slice(0, 1);
+            seatGrid.append(row);
+          }
+          const button = document.createElement("button");
+          const held = seat.status === "held";
+          const booked = seat.status === "sold" || seat.status === "booked";
+          const mine = ownHold?.seat_labels.includes(seat.label);
+          const otherHold = held ? holdForSeat(seat.label) : null;
+          button.type = "button";
+          button.className = `seat ${booked ? "booked" : held ? "held" : "available"} ${seat.tier.toLowerCase()}`;
+          if (selected.has(seat.label) && !held && !booked) button.classList.add("selected");
+          if (mine) button.classList.add("mine");
+          button.disabled = booked || (held && !mine) || Boolean(ownHold);
+          button.setAttribute("aria-label", `${seat.label}, ${seat.tier}, ${booked ? "booked" : held ? "held" : "available"}`);
+          button.title = `${seat.label} · ${seat.tier} · ${money(seat.price_cents)}`;
+          const label = document.createElement("span");
+          label.textContent = seat.label.slice(1);
+          button.append(label);
+          if (held && otherHold) {
+            const timer = document.createElement("span");
+            timer.className = "seat-countdown";
+            timer.textContent = formatTime(otherHold.expires_at - Date.now() / 1000);
+            button.append(timer);
+          }
+          button.addEventListener("click", () => {
+            if (selected.has(seat.label)) selected.delete(seat.label);
+            else selected.add(seat.label);
+            renderSeats();
+            updateSummary();
+          });
+          seatGrid.append(button);
+        }
+        updateSummary();
+      };
+      const refreshSeats = async () => {
+        if (!showId) return;
+        const requestedShow = showId;
+        try {
+          const data = await get(`/shows/${requestedShow}/seats`);
+          if (showId !== requestedShow) return;
+          seats = data.seats;
+          $("#showTitle").textContent = data.title;
+          $("#occupancy").textContent = `${Math.round(data.occupancy * 100)}% occupied`;
+          renderSeats();
+        } catch (error) {
+          toast(error.message);
+        }
+      };
+      const scheduleRefresh = () => {
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(refreshSeats, 100);
+      };
+      const connectSocket = () => {
+        clearTimeout(reconnectTimer);
+        if (!showId) return;
+        if (socket) socket.close();
+        const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+        const connectedShow = showId;
+        socket = new WebSocket(`${protocol}//${location.host}/ws/shows/${connectedShow}`);
+        socket.onopen = () => setSocketState(true);
+        socket.onmessage = (message) => {
+          let event;
+          try { event = JSON.parse(message.data); } catch { return; }
+          if (event.type === "CONNECTED") return;
+          const labels = Array.isArray(event.seat_labels) ? event.seat_labels : [];
+          if (event.type === "SEAT_HELD") {
+            knownHolds.set(`${event.show_id}:${event.user_id}:${labels.join(",")}`, {
+              seat_labels: labels,
+              expires_at: Number(event.expires_at),
+              user_id: event.user_id
+            });
+            log(`${event.user_id} held ${labels.join(", ")} for five minutes.`);
+          } else if (event.type === "SEAT_RELEASED") {
+            for (const [key, hold] of knownHolds) {
+              if (key.startsWith(`${event.show_id}:`) && labels.some((label) => hold.seat_labels.includes(label))) knownHolds.delete(key);
+            }
+            const eventHoldKey = `${event.show_id}:${event.user_id}`;
+            const eventHold = holds.get(eventHoldKey);
+            if (eventHold && labels.some((label) => eventHold.seat_labels.includes(label))) {
+              holds.delete(eventHoldKey);
+              processing.delete(eventHoldKey);
+            }
+            if (event.booking_state && event.user_id === currentUser()) {
+              setBookingState(event.booking_state.replaceAll("_", " "), event.booking_id);
+            }
+            log(`${event.booking_state || "Hold released"} · ${labels.join(", ") || "seat hold"}.`);
+          } else if (event.type === "SEAT_BOOKED") {
+            for (const [key, hold] of knownHolds) {
+              if (key.startsWith(`${event.show_id}:`) && labels.some((label) => hold.seat_labels.includes(label))) knownHolds.delete(key);
+            }
+            if (event.user_id === currentUser()) setBookingState("CONFIRMED", event.booking_id);
+            log(`Payment confirmed · seats booked: ${labels.join(", ")}.`);
+            const eventHoldKey = `${event.show_id}:${event.user_id}`;
+            const eventHold = holds.get(eventHoldKey);
+            if (eventHold && labels.some((label) => eventHold.seat_labels.includes(label))) {
+              holds.delete(eventHoldKey);
+              processing.delete(eventHoldKey);
+            }
+          }
+          updateSummary();
+          scheduleRefresh();
+        };
+        socket.onclose = () => {
+          setSocketState(false);
+          if (showId === connectedShow) reconnectTimer = setTimeout(connectSocket, 1200);
+        };
+        socket.onerror = () => setSocketState(false);
+      };
+      const loadShows = async () => {
+        const shows = await get("/shows");
+        showSelect.replaceChildren();
+        for (const show of shows) {
+          const option = document.createElement("option");
+          option.value = show.id;
+          option.textContent = `${show.title} · ${new Date(show.starts_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+          showSelect.append(option);
+        }
+        if (!shows.length) throw new Error("No active shows are available.");
+        showId = shows[0].id;
+        showSelect.value = showId;
+        connectSocket();
+        await refreshSeats();
+      };
+      const createHold = async () => {
+        const labels = [...selected];
+        if (!labels.length) return;
+        const requestShowId = showId;
+        const requestUserId = currentUser();
+        holdButton.disabled = true;
+        try {
+          const result = await post(`/shows/${requestShowId}/holds`, {
+            user_id: requestUserId,
+            seat_labels: labels
+          });
+          const hold = {
+            token: result.hold_token,
+            seat_labels: labels,
+            expires_at: result.expires_at,
+            total_price_cents: result.total_price_cents
+          };
+          holds.set(`${requestShowId}:${requestUserId}`, hold);
+          knownHolds.set(`${requestShowId}:${requestUserId}:${labels.join(",")}`, {
+            seat_labels: labels, expires_at: result.expires_at, user_id: requestUserId
+          });
+          selected.clear();
+          if (showId === requestShowId && currentUser() === requestUserId) {
+            setBookingState("Hold active · choose a payment scenario");
+            renderSeats();
+          } else {
+            scheduleRefresh();
+          }
+          log(`${requestUserId} reserved ${labels.join(", ")}. Price locked at ${money(result.total_price_cents)}.`);
+          toast("Seats held for 5 minutes.");
+        } catch (error) {
+          toast(error.message);
+          holdButton.disabled = false;
+        }
+      };
+      const checkout = async (scenario) => {
+        const hold = activeHold();
+        const key = holdKey();
+        if (!hold || processing.has(key)) return;
+        const requestShowId = showId;
+        const requestUserId = currentUser();
+        processing.add(key);
+        updateSummary();
+        setBookingState("PENDING · waiting for mock gateway");
+        log(`Checkout started · ${scenario.replaceAll("_", " ")} scenario.`);
+        try {
+          const result = await post("/payments/checkout", {
+            show_id: requestShowId,
+            user_id: requestUserId,
+            hold_token: hold.token,
+            scenario
+          }, { "Idempotency-Key": crypto.randomUUID() });
+          if (showId === requestShowId && currentUser() === requestUserId && processing.has(key)) {
+            setBookingState("PENDING", result.booking_id);
+          }
+          log(`Checkout accepted · total ${money(result.total_price_cents)}.`);
+          if (scenario === "duplicate_webhook") log("Gateway will retry the same signed event; duplicate delivery should be ignored.");
+          if (scenario === "late_after_expiry") log("Gateway response is delayed until the 5-minute hold expires; paid booking should auto-refund.");
+          toast("Mock checkout accepted.");
+        } catch (error) {
+          processing.delete(key);
+          if (showId === requestShowId && currentUser() === requestUserId) {
+            updateSummary();
+            setBookingState(`Checkout error · ${error.message}`);
+          }
+          log(`Checkout failed · ${error.message}`);
+          toast(error.message);
+        }
+      };
+      const tick = () => {
+        const now = Date.now() / 1000;
+        let expiredHold = false;
+        for (const [key, hold] of knownHolds) {
+          if (hold.expires_at <= now) {
+            knownHolds.delete(key);
+            expiredHold = true;
+          }
+        }
+        const hold = activeHold();
+        if (hold && hold.expires_at <= now && !isProcessing()) {
+          holds.delete(holdKey());
+          log("Your seat hold expired.");
+          expiredHold = true;
+        }
+        if (expiredHold) scheduleRefresh();
+        if (seats.length) renderSeats();
+        else updateSummary();
+      };
+      showSelect.addEventListener("change", () => {
+        showId = showSelect.value;
+        selected.clear();
+        connectSocket();
+        refreshSeats();
+      });
+      userSelect.addEventListener("change", () => {
+        selected.clear();
+        renderSeats();
+        if (activeHold()) setBookingState("Hold active · choose a payment scenario");
+        else setBookingState("No active checkout");
+      });
+      holdButton.addEventListener("click", createHold);
+      payButtons.forEach((button) => button.addEventListener("click", () => checkout(button.dataset.scenario)));
+      countdownTimer = setInterval(tick, 1000);
+      window.addEventListener("beforeunload", () => {
+        clearInterval(countdownTimer);
+        clearTimeout(reconnectTimer);
+        if (socket) socket.close();
+      });
+      loadShows().catch((error) => {
+        const message = document.createElement("div");
+        message.className = "seat-grid-loading";
+        message.textContent = error.message;
+        $("#seatGrid").replaceChildren(message);
+        toast(error.message);
+      });
+    })();
+  </script>
+</body>
+</html>

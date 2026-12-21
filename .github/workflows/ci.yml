@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: pulseseat
+          POSTGRES_USER: pulseseat
+          POSTGRES_PASSWORD: pulseseat
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pulseseat -d pulseseat"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://pulseseat:pulseseat@localhost:5432/pulseseat
+      REDIS_URL: redis://localhost:6379/0
+      PULSESEAT_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project
+        run: python -m pip install --upgrade pip && pip install -e .
+      - name: Ruff
+        run: ruff check .
+      - name: Mypy
+        run: mypy --strict
+      - name: Pytest
+        run: pytest
