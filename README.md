@@ -1,5 +1,4 @@
 # PulseSeat
-
 PulseSeat is an open-source theatre seat booking engine built with FastAPI,
 SQLAlchemy 2.0 async, PostgreSQL 16, and Redis 7. It demonstrates atomic
 multi-seat holds, idempotent payment handling, dynamic pricing, and real-time
