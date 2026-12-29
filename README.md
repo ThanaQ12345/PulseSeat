@@ -39,6 +39,13 @@ Open:
 - Prometheus: `http://localhost:9090`
 - Grafana: `http://localhost:3000` (local demo login: `admin` / `admin`)
 
+Stop the local stack with `docker compose down`. Add `-v` to remove local database,
+Redis, Prometheus, and Grafana volumes and reset demo data:
+
+```sh
+docker compose down -v
+```
+
 On first startup the API creates missing model tables and seeds one theatre,
 one screen with 150 tiered seats, and two active shows. The seed operation is
 idempotent. Local Compose uses `pulseseat` / `pulseseat` database credentials;
