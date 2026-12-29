@@ -164,6 +164,26 @@ responses; other unexpected statuses remain failures. A free-tier instance may
 not sustain 2,000 concurrent clients—use this as a benchmark, not a capacity
 claim.
 
+## Demo boundaries
+
+PulseSeat is designed for local and educational use. Before treating it as a
+production template, account for these limitations:
+
+- Mock payments are dispatched from FastAPI background tasks; they are not
+  durable or retried by an external job queue.
+- Chaos settings are stored in process memory and are not shared across API
+  instances.
+- Database tables are created with SQLAlchemy `create_all`; use an Alembic or
+  equivalent migration workflow for production schema changes.
+- The demo does not provide customer authentication or authorization. Protect
+  new production endpoints and use a private `PAYMENT_WEBHOOK_SECRET`.
+- Redis and PostgreSQL remain separate sources of truth: Redis owns temporary
+  holds, while PostgreSQL owns confirmed bookings and the final
+  `(show_id, seat_label)` uniqueness constraint.
+- Grafana and local service credentials in Compose are development-only values.
+  Replace database passwords, Grafana credentials, and the webhook and admin
+  secrets before deploying.
+
 ## Free cloud deployment
 
 Free plan availability and limits change by provider; confirm current quotas.
